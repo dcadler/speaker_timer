@@ -105,6 +105,32 @@ export default function Home() {
     }
   }, [totalTime]);
 
+  // Handle keyboard shortcuts
+  useEffect(() => {
+    const handleKeyPress = (event: KeyboardEvent) => {
+      // Prevent default behavior and handle shortcuts
+      if (event.code === "Space") {
+        event.preventDefault();
+        if (isRunning) {
+          stopTimer();
+        } else {
+          startTimer();
+        }
+      } else if (event.code === "Enter") {
+        event.preventDefault();
+        resetTimer();
+      }
+    };
+
+    // Add event listener
+    window.addEventListener("keydown", handleKeyPress);
+
+    // Cleanup
+    return () => {
+      window.removeEventListener("keydown", handleKeyPress);
+    };
+  }, [isRunning]);
+
   // Handle alarm functionality
   useEffect(() => {
     let audio: HTMLAudioElement | null = null;
