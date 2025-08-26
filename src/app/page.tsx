@@ -4,6 +4,38 @@ import { useState, useEffect } from "react";
 import CountdownTimer from "@/components/CountdownTimer";
 import TimerControlPanel from "@/components/TimerControlPanel";
 
+// Determine background color based on time remaining
+const getBackgroundColor = (timeRemaining: number, warningTime: number) => {
+  if (timeRemaining <= 0) {
+    return "bg-red-600"; // Red when time expired
+  } else if (timeRemaining <= warningTime) {
+    return "bg-orange-500"; // Orange during warning period
+  } else {
+    return "bg-green-600"; // Green during normal time
+  }
+};
+
+// Create beep sound using Web Audio API
+const createBeep = (ctx: AudioContext) => {
+  const oscillator = ctx.createOscillator();
+  const gainNode = ctx.createGain();
+
+  oscillator.type = "square";
+  oscillator.frequency.setValueAtTime(800, ctx.currentTime);
+  gainNode.gain.setValueAtTime(0.3, ctx.currentTime);
+
+  oscillator.connect(gainNode);
+  gainNode.connect(ctx.destination);
+
+  oscillator.start();
+  setTimeout(() => {
+    oscillator.stop();
+    ctx.close();
+  }, 1000);
+
+  console.log("Fallback beep played successfully");
+};
+
 export default function Home() {
   // State for timer settings and status
   const [totalTime, setTotalTime] = useState(300); // 5 minutes in seconds
@@ -73,17 +105,6 @@ export default function Home() {
     }
   }, [totalTime]);
 
-  // Determine background color based on time remaining
-  const getBackgroundColor = () => {
-    if (timeRemaining <= 0) {
-      return "bg-red-600"; // Red when time expired
-    } else if (timeRemaining <= warningTime) {
-      return "bg-orange-500"; // Orange during warning period
-    } else {
-      return "bg-green-600"; // Green during normal time
-    }
-  };
-
   // Handle alarm functionality
   useEffect(() => {
     let audio: HTMLAudioElement | null = null;
@@ -104,26 +125,6 @@ export default function Home() {
             });
           } else {
             createBeep(context);
-          }
-
-          function createBeep(ctx: AudioContext) {
-            const oscillator = ctx.createOscillator();
-            const gainNode = ctx.createGain();
-
-            oscillator.type = "square";
-            oscillator.frequency.setValueAtTime(800, ctx.currentTime);
-            gainNode.gain.setValueAtTime(0.3, ctx.currentTime);
-
-            oscillator.connect(gainNode);
-            gainNode.connect(ctx.destination);
-
-            oscillator.start();
-            setTimeout(() => {
-              oscillator.stop();
-              ctx.close();
-            }, 1000);
-
-            console.log("Fallback beep played successfully");
           }
         } catch (audioError) {
           console.error("Failed to create audio context:", audioError);
@@ -176,7 +177,7 @@ export default function Home() {
 
   return (
     <main
-      className={`flex min-h-screen flex-col items-center justify-center p-4 ${getBackgroundColor()} transition-colors duration-500`}
+      className={`flex min-h-screen flex-col items-center justify-center p-4 ${getBackgroundColor(timeRemaining, warningTime)} transition-colors duration-500`}
     >
       <div className="w-full max-w-4xl flex flex-col items-center gap-8">
         <h1 className="text-3xl font-bold mb-4 text-white drop-shadow-lg">
